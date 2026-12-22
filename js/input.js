@@ -1,16 +1,18 @@
 // 鍵盤與觸控輸入。用 e.code 判斷，中文輸入法開著也能操作。
+// 右手方向鍵移動，左手九個鍵出招（Q W E / A S D / Z X C）。
 const MAP = {
-  KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  KeyJ: 'punch', KeyK: 'kick', KeyL: 'slap', KeyU: 'grab', KeyI: 'special', KeyO: 'super', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash',
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+  KeyQ: 'grab', KeyW: 'special', KeyE: 'super', KeyA: 'punch', KeyS: 'kick', KeyD: 'slap', KeyZ: 'jump', KeyX: 'dash', KeyC: 'throw',
+  Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash',
 };
-export const ACTIONS = ['punch', 'kick', 'slap', 'grab', 'special', 'super', 'jump', 'dash'];
+export const ACTIONS = ['punch', 'kick', 'slap', 'grab', 'special', 'super', 'jump', 'dash', 'throw'];
 
 export class Input {
   constructor() {
     this.held = new Set(); this.buf = []; this.stick = null; this.enabled = false; this.runTap = false; this.lastTap = {}; this.onKey = null;
     addEventListener('keydown', (e) => {
       const a = MAP[e.code];
-      if (this.enabled && a) {
+      if (this.enabled && a && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         if (!e.repeat) this.press(a);
       }

@@ -122,7 +122,7 @@ export class Game {
   canPay(c) { return this.ki >= c; }
   act(p, from) {
     const inp = this.input;
-    const b = inp.take('super', 'special', 'grab', 'punch', 'kick', 'slap', 'jump', 'dash');
+    const b = inp.take('super', 'special', 'grab', 'throw', 'punch', 'kick', 'slap', 'jump', 'dash');
     if (!b) return false;
     if (inp.x) p.face = Math.sign(inp.x);
     const fwd = inp.x * p.face > 0;
@@ -140,7 +140,7 @@ export class Game {
       p.set('air'); p.vy = 11; p.y = 1; p.vx = inp.x * p.def.speed * (inp.run ? 1.7 : 1.1); sfx('jump'); this.fx.dust(p.x, FLOOR + p.z, 3); return true;
     }
     if (b === 'dash') { if (from) p.set('free'); p.dash = 9; p.inv = Math.max(p.inv, 11); sfx('whoosh'); this.fx.dust(p.x, FLOOR + p.z, 4); return !!from; }
-    if (b === 'grab') { p.start('grab'); return true; }
+    if (b === 'grab' || b === 'throw') { p.start('grab'); p.autoThrow = b === 'throw'; return true; }
     const running = !from && Math.abs(p.vx) > p.def.speed * 1.35;
     if (running) {
       if (b === 'punch') p.start('shoulder');
@@ -369,13 +369,14 @@ export class Game {
     }
     if (ok.calm) this.enrage(ok, true);
     p.set('hold'); p.grab = ok; p.holdT = 0; p.vx = p.vz = 0; ok.set('held'); ok.token = false; ok.face = -p.face; ok.vx = ok.vz = ok.vy = 0;
-    ok.fromDizzy = true; sfx('grab');
+    sfx('grab');
+    if (p.autoThrow) { p.autoThrow = false; this.input.buf.unshift({ a: 'throw', t: 11 }); } // C：抓到就直接過肩摔
   }
   hold(p) {
     const e = p.grab; if (!e) { p.set('free'); return; }
     p.holdT = (p.holdT || 0) + 1; p.vx = p.vz = 0; this.place(p, e, 40);
-    const b = this.input.take('grab', 'punch', 'kick', 'slap', 'super', 'jump', 'special');
-    if (b === 'grab') { p.start(this.input.x ? 'toss' : 'shoulderThrow'); if (p.move === 'toss') p.face = Math.sign(this.input.x); e.face = -p.face; p.inv = 60; this.throws++; }
+    const b = this.input.take('grab', 'throw', 'punch', 'kick', 'slap', 'super', 'jump', 'special');
+    if (b === 'grab' || b === 'throw') { p.start(b === 'grab' && this.input.x ? 'toss' : 'shoulderThrow'); if (p.move === 'toss') p.face = Math.sign(this.input.x); e.face = -p.face; p.inv = 60; this.throws++; }
     else if (b === 'punch' || b === 'kick') p.start('knee', 1.1);
     else if (b === 'slap') p.start('holdSlap', 1.15);
     else if (b === 'super' && this.canPay(100)) { this.release(); this.input.buf.push({ a: 'super', t: 8 }); }
