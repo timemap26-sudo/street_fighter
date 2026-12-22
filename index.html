@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>街頭巴王｜無盡街頭格鬥</title>
+<meta name="description" content="拳打、腳踢、甩巴掌、過肩摔。一條街打到底的橫向格鬥遊戲，電腦手機開網頁就能玩。">
+<meta name="theme-color" content="#17131c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/noto-game.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="view"><canvas id="game" aria-label="街頭巴王遊戲畫面"></canvas></div>
+
+<div id="touch" aria-hidden="true">
+  <div class="stick"><div class="nub"></div></div>
+  <div class="pads">
+    <button data-act="super" class="b-super">大絕</button>
+    <button data-act="special" class="b-special">氣功</button>
+    <button data-act="grab" class="b-grab">抓摔</button>
+    <button data-act="jump" class="b-jump">跳</button>
+    <button data-act="slap" class="b-slap">巴掌</button>
+    <button data-act="kick" class="b-kick">踢</button>
+    <button data-act="punch" class="b-punch">拳</button>
+  </div>
+</div>
+
+<div id="corner" hidden>
+  <button id="btn-mute" aria-label="靜音">♪</button>
+  <button id="btn-pause" aria-label="暫停">Ⅱ</button>
+</div>
+
+<main id="title" class="screen">
+  <div class="logo"><h1>街頭巴王</h1><p>拳打腳踢甩巴掌，一條街打到底</p></div>
+  <div class="setup">
+    <fieldset class="heroes"><legend>選角色</legend>
+      <label><input type="radio" name="hero" value="tiger" checked><canvas width="220" height="260"></canvas><b>阿虎</b><span>夜市保全，拳頭重</span></label>
+      <label><input type="radio" name="hero" value="chili"><canvas width="220" height="260"></canvas><b>小辣</b><span>雞排攤主，出手快</span></label>
+    </fieldset>
+    <div class="go">
+      <button class="big" data-start="endless">無盡街頭<small>撐越多波分數越高</small></button>
+      <button class="big alt" data-start="relax">紓壓模式<small>不會死，打到爽為止</small></button>
+      <button class="link" data-open="moves">招式表</button>
+      <p id="best"></p>
+    </div>
+  </div>
+</main>
+
+<section id="pause" class="screen dim" hidden>
+  <div class="card"><h2>暫停</h2>
+    <button class="big" id="btn-resume">繼續打</button>
+    <button class="link" data-open="moves">招式表</button>
+    <button class="link" id="btn-quit">回主選單</button></div>
+</section>
+
+<section id="over" class="screen dim" hidden>
+  <div class="card"><h2 id="over-title">被路人打趴了</h2>
+    <p class="score" id="over-score">0</p><p id="over-new"></p>
+    <dl id="over-stats"></dl>
+    <button class="big" id="btn-again">再打一次</button>
+    <button class="link" id="btn-home">回主選單</button></div>
+</section>
+
+<section id="moves" class="screen dim top" hidden>
+  <div class="card wide"><h2>招式表</h2>
+    <div class="table" id="move-table"></div>
+    <button class="big" data-close="moves">知道了</button></div>
+</section>
+<noscript>這個遊戲需要開啟 JavaScript。</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
