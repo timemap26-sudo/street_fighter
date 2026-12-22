@@ -23,6 +23,7 @@ export class Input {
   press(a) {
     this.held.add(a);
     if (ACTIONS.includes(a)) this.buf.push({ a, t: 11 });
+    else if (a === 'up') this.buf.push({ a: 'jump', t: 11 }); // 按上就跳，按著不放落地後會往裡走
     else if (a === 'left' || a === 'right') {
       const now = performance.now();
       if (now - (this.lastTap[a] || 0) < 240) this.runTap = true;

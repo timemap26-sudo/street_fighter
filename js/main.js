@@ -43,7 +43,7 @@ function show(m) {
   mode = m; input.clear(); input.enabled = m === 'play';
   $('#title').hidden = m !== 'title'; $('#pause').hidden = m !== 'pause'; $('#over').hidden = m !== 'over'; $('#corner').hidden = m !== 'play';
   document.body.classList.toggle('playing', m === 'play' || m === 'pause');
-  if (m === 'title') { const b = store.get('best', null); $('#best').textContent = b ? `最高分 ${b.score.toLocaleString()}（第 ${b.wave} 波）` : document.body.classList.contains('touch') ? '左手搖桿移動，右手按鍵打人' : '方向鍵移動，A 拳　S 踢　D 巴掌　C 過肩摔'; }
+  if (m === 'title') { const b = store.get('best', null); $('#best').textContent = b ? `最高分 ${b.score.toLocaleString()}（第 ${b.wave} 波）` : document.body.classList.contains('touch') ? '左手搖桿移動，右手按鍵打人' : '方向鍵移動，上 跳　A 拳　S 踢　D 巴掌　C 過肩摔'; }
 }
 let lastMode = 'endless';
 function start(m) {
@@ -88,10 +88,10 @@ document.querySelectorAll('.heroes label').forEach((l) => {
   g.translate(104, 246); g.scale(1.42, 1.42); drawFighter(g, HEROES[r.value].look, r.value === 'tiger' ? POSE.idle : MOVES.slapBig.kf[1][1], { face: 'smug' });
   r.onchange = () => { sfx('ui'); if (mode === 'title') game.reset(r.value, 'endless'); };
 });
-const keys = [['方向鍵', '左邊搖桿'], ['按住 X，或連點兩下方向', '搖桿推到底'], ['點一下 X', '搖桿快速推到底'], ['C', '抓摔連按兩下']];
+const keys = [['方向鍵', '左邊搖桿'], ['按住 X，或連點兩下方向', '搖桿推到底'], ['點一下 X', '搖桿快速推到底'], ['上 或 Z', '跳'], ['C', '抓摔連按兩下']];
 const touchKey = (k) => { const i = keys.find((q) => q[0] === k); return i ? i[1] : k.replace(/[ASDQWEZ]/g, (c) => ({ A: '拳', S: '踢', D: '掌', Q: '抓摔', W: '氣功', E: '大絕', Z: '跳' })[c]); };
 const moveTable = (touch) => { $('#move-table').innerHTML = [
-  ['基本操作', [['移動', '方向鍵'], ['跑步', '按住 X，或連點兩下方向'], ['閃避（短暫無敵）', '點一下 X'], ['跳', 'Z']]],
+  ['基本操作', [['移動（按住上往裡走）', '方向鍵'], ['跑步', '按住 X，或連點兩下方向'], ['閃避（短暫無敵）', '點一下 X'], ['跳', '上 或 Z']]],
   ['打人', [['拳擊四連段（最後上勾拳）', 'A A A A'], ['踢技三連段（最後迴旋踢）', 'S S S'], ['連環巴掌（第五下大巴掌）', 'D D D D D'], ['衝撞／飛踢／衝刺巴掌', '跑步中 A / S / D'], ['重搥／飛踢／連環掌', '空中 A / S / D']]],
   ['抓人', [['過肩摔', 'C'], ['抓住路人（再按一次也是過肩摔）', 'Q'], ['拋飛（可以撞倒別人）', '抓住後 方向 + Q'], ['膝擊', '抓住後 A 或 S'], ['抓領連環巴掌', '抓住後連打 D']]],
   ['氣功必殺（耗一格氣）', [['氣功彈', 'W'], ['旋風腿', '前 + W'], ['沖天砲', '上 + W'], ['震地拳', '下 + W'], ['如來大巴掌（氣要全滿）', 'E']]],
