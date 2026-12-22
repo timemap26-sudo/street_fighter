@@ -108,6 +108,7 @@ export class Game {
       }
       case 'air':
         p.vx += (ix * p.def.speed * 1.15 - p.vx) * 0.08;
+        p.vz += (iz * p.def.speed * 0.3 - p.vz) * 0.12;
         if (ix && Math.abs(p.vx) < 5) p.face = Math.sign(ix);
         this.airAct(p); break;
       case 'attack': this.runMove(p, this.foes.concat(this.props)); break;
@@ -133,7 +134,7 @@ export class Game {
     if (b === 'special') {
       if (!this.canPay(25)) { this.noKi(p); return false; }
       const id = inp.y < -0.4 ? 'rocket' : inp.y > 0.4 ? 'quake' : fwd ? 'cyclone' : 'chi';
-      this.ki -= 25; p.start(id); p.inv = MOVES[id].inv || 0; this.fx.word(p.x + p.face * 10, FLOOR + p.z - 200, MOVES[id].name + '！', 50, '#ffd23e', { life: 48, vx: 0 }); sfx('chi'); return true;
+      this.special(p, id); return true;
     }
     if (b === 'jump') {
       if (from) return false;
@@ -152,8 +153,15 @@ export class Game {
     c.i = c.cat === b && c.t > 0 ? (c.i + 1) % seq.length : 0; c.cat = b; c.t = 60;
     p.start(seq[c.i], p.def === HEROES.chili ? 1.12 : 1); sfx('whoosh'); return true;
   }
+  special(p, id) {
+    this.ki -= 25; p.start(id); p.inv = MOVES[id].inv || 0; this.fx.word(p.x + p.face * 10, FLOOR + p.z - 200, MOVES[id].name + '！', 50, '#ffd23e', { life: 48, vx: 0 }); sfx('chi');
+  }
   noKi(p) { this.fx.word(p.x, FLOOR + p.z - 175, '氣不夠！', 22, '#9fd8ff'); }
   airAct(p) {
+    if (this.input.y < -0.4 && this.input.take('special')) { // 上 + W：按上已經跳起來了，直接在空中放沖天砲
+      if (!this.canPay(25)) { this.noKi(p); return; }
+      this.special(p, 'rocket'); p.vy = 3; return;
+    }
     const b = this.input.take('punch', 'kick', 'slap', 'special');
     if (!b || p.y < 8) return;
     if (this.input.x) p.face = Math.sign(this.input.x);
@@ -170,7 +178,7 @@ export class Game {
     f.vz *= 0.7; if (!m.air && !m.glide && f.y <= 0) f.vx *= 0.8; if (m.glide && f.t > 44) f.vx *= 0.86;
     if (m.lunge && f.cross(m.lunge[0])) f.vx = f.face * m.lunge[1] * (m.glide ? 1 : 1.6);
     if (m.lunge2 && f.cross(m.lunge2[0])) f.vx = f.face * m.lunge2[1] * 1.6;
-    if (m.rise && f.cross(m.rise[0])) { f.vy = m.rise[1]; f.y = 1; f.vx = f.face * 1.6; }
+    if (m.rise && f.cross(m.rise[0])) { f.vy = m.rise[1]; f.y = Math.max(1, f.y); f.vx = f.face * 1.6; }
     if (m.drive && f.t >= m.drive[0] && f.t < m.drive[1]) f.vx = f.face * m.drive[2];
     if (m.hoverY && f.t > 6 && f.t < 54) { f.y += (m.hoverY - f.y) * 0.2; f.vy = 0; if (Math.floor(f.t) % 10 === 0) sfx('whoosh'); }
     if (m.hover && f.t < 27) f.vy = Math.max(f.vy, -0.5);
