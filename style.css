@@ -56,8 +56,29 @@ dd{font:900 17px var(--big);text-align:right}
 #corner button{width:44px;height:36px;font-size:16px;background:rgba(23,14,26,.6);color:var(--cream)}
 #corner .off{text-decoration:line-through;opacity:.6}
 
+#cam-video{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+#pip{position:absolute;right:max(14px,env(safe-area-inset-right));top:25%;width:clamp(120px,19%,230px);pointer-events:none}
+#pip canvas{display:block;width:100%;border:3px solid var(--ink)}
+#pip.lost canvas{border-color:var(--red)}
+#pip b{display:block;min-height:1.5em;text-align:center;font:900 20px/1.5 var(--big);background:var(--ink);color:var(--gold)}
+#pip b:empty{visibility:hidden}
+#btn-cam{display:flex;align-items:center;gap:14px;text-align:left;font-size:20px;line-height:1.25;padding:9px 14px;background:rgba(255,246,223,.1)}
+#btn-cam small{display:block;font:500 14px var(--body);color:#e6d9cc}
+#btn-cam i{flex:none;width:52px;height:30px;border-radius:15px;background:#5b5470;position:relative;transition:background .15s}
+#btn-cam i::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--cream);transition:transform .15s}
+#btn-cam[aria-checked=true] i{background:var(--red)}
+#btn-cam[aria-checked=true] i::after{transform:translateX(22px)}
+.cam-body{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:start}
+.cam-view canvas{display:block;width:100%;max-height:52vh;object-fit:contain;background:#000}
+.meter{height:10px;background:#3a2f42}.meter i{display:block;height:100%;width:0;background:var(--gold)}
+#cam .table{grid-template-columns:1fr;max-height:52vh}
+#cam-say{font:900 clamp(20px,3vw,28px)/1.3 var(--big);color:var(--gold);min-height:1.3em}
+.note,#pause-cam,#over-cam{font-size:14px;color:#e6d9cc}
+#pause-cam,#over-cam{text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+
 #touch{display:none;touch-action:none}
-.touch.playing #touch{display:block;position:fixed;z-index:5;left:0;right:0;bottom:0;height:min(270px,62vh);pointer-events:none}
+.touch.playing:not(.cam) #touch{display:block;position:fixed;z-index:5;left:0;right:0;bottom:0;height:min(270px,62vh);pointer-events:none}
 .stick{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:138px;height:138px;border-radius:50%;background:rgba(23,14,26,.4);border:3px solid rgba(255,246,223,.55);pointer-events:auto;touch-action:none}
 .nub{position:absolute;inset:36px;border-radius:50%;background:var(--cream);opacity:.85;pointer-events:none}
 .pads{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:236px;height:222px}
@@ -72,8 +93,10 @@ dd{font:900 17px var(--big);text-align:right}
 .b-super{right:86px;bottom:150px;background:#b98308;width:60px!important;height:60px!important;font-size:16px!important}
 
 @media (orientation:portrait){
-  .touch.playing #touch{position:relative;flex:0 0 min(290px,42vh);height:auto}
-  .touch.playing #corner{left:50%;transform:translateX(-50%);top:auto;bottom:calc(min(290px,42vh) + 10px)}
+  #pip{top:auto;bottom:max(14px,env(safe-area-inset-bottom));width:min(34%,26vh)}
+  .cam-body{grid-template-columns:1fr}.cam-view canvas,#cam .table{max-height:34vh}
+  .touch.playing:not(.cam) #touch{position:relative;flex:0 0 min(290px,42vh);height:auto}
+  .touch.playing:not(.cam) #corner{left:50%;transform:translateX(-50%);top:auto;bottom:calc(min(290px,42vh) + 10px)}
   .stick{width:118px;height:118px}.nub{inset:30px}
   #title{flex-direction:column;flex-wrap:nowrap;justify-content:safe center;background:rgba(23,14,26,.6)}
   .logo,.setup{flex:none}.setup{width:min(400px,100%)}
@@ -84,6 +107,7 @@ dd{font:900 17px var(--big);text-align:right}
   .logo{flex:0 1 auto}h1{font-size:clamp(48px,20vh,90px)}.logo p{font-size:14px;white-space:nowrap}
   .setup{flex:0 1 520px;flex-direction:row;align-items:center}.setup>*{flex:1}
   .heroes canvas{width:76px;height:90px}.heroes span{display:none}.go{gap:8px}.big{font-size:19px;padding:7px 14px}.link{padding:5px}
+  #btn-cam{font-size:16px;padding:5px 10px}#btn-cam small,.note{display:none}
   .card{padding:14px 20px;gap:7px}.score{font-size:36px}h2{font-size:24px}
 }
 @media (prefers-reduced-motion:reduce){.big{transition:none}}

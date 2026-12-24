@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- FB 預覽圖的原始檔。在專案根目錄開靜態伺服器後，用 1200x630 的視窗截圖存成 og.png -->
+<html lang="zh-Hant"><meta charset="utf-8">
+<style>
+@font-face{font-family:Dela;src:url(../fonts/dela-game.woff2)}
+@font-face{font-family:Noto;src:url(../fonts/noto-game.woff2);font-weight:100 900}
+body{margin:0;width:1200px;height:630px;overflow:hidden;position:relative;background:#17131c;font-family:Noto,"Noto Sans TC",sans-serif}
+canvas{position:absolute;left:0;top:0}
+h1{position:absolute;left:44px;top:22px;margin:0;font:400 124px/1 Dela;color:#ffd23e;-webkit-text-stroke:14px #17131c;paint-order:stroke fill;text-shadow:7px 8px 0 #c8322b;transform:rotate(-3deg);white-space:nowrap}
+p{position:absolute;left:52px;top:164px;margin:0;font-weight:900;font-size:39px;line-height:1.2;color:#fff6df;background:#c8322b;padding:8px 22px 11px;transform:rotate(-3deg)}
+</style>
+<canvas id="c" width="1200" height="630"></canvas>
+<h1>街頭巴王</h1><p>開鏡頭，用身體打</p>
+<script type="module">
+import { drawFighter, P } from '../js/rig.js';
+import { HEROES, FOES } from '../js/cast.js';
+import { MOVES, POSE } from '../js/moves.js';
+import { Stage } from '../js/stage.js';
+await Promise.all([document.fonts.load('900 20px Noto', '巴'), document.fonts.load('20px Dela', '巴')]);
+const g = document.querySelector('#c').getContext('2d'), INK = '#17131c';
+const st = new Stage(); st.setScale(1.167); g.save(); g.scale(1.167, 1.167); st.draw(g, 40, 1029, 1, 0); g.restore();
+g.fillStyle = 'rgba(23,14,26,.38)'; g.fillRect(0, 0, 1200, 630);
+// 放射線與爆點
+g.save(); g.translate(560, 330); g.fillStyle = 'rgba(255,210,62,.5)';
+for (let i = 0; i < 22; i++) { const a = i * Math.PI / 11 + .1; g.beginPath(); g.moveTo(Math.cos(a - .05) * 1000, Math.sin(a - .05) * 1000); g.lineTo(Math.cos(a) * 110, Math.sin(a) * 110); g.lineTo(Math.cos(a + .05) * 1000, Math.sin(a + .05) * 1000); g.fill(); } g.restore();
+const who = (d, pose, x, y, s, face, o) => { g.save(); g.translate(x, y); g.scale(s * face, s); drawFighter(g, { ...d.look, scale: 1 }, pose, o); g.restore(); };
+const burst = (x, y, r, c, n = 13) => { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, q = i % 2 ? r * .55 : r * (i % 4 ? 1 : .82); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.lineJoin = 'round'; g.lineWidth = 14; g.strokeStyle = INK; g.stroke(); g.fillStyle = c; g.fill(); };
+// 被打飛的路人與出掌的阿虎
+who(FOES.office, P(-26, -26, [118, 138], [150, 165], [48, 12], [72, 30], { rot: -34, air: 1 }), 605, 610, 2.5, -1, { face: 'hurt', prints: 3 });
+burst(478, 352, 92, '#fff6df'); burst(478, 352, 58, '#ff6b7d');
+who(HEROES.tiger, P(24, -10, [98, 90], [-40, 20], [-36, -44], [38, 0], { tw: 1.4, open: 1 }), 235, 612, 2.55, 1, { face: 'attack' });
+const word = (s, x, y, z, r, c) => { g.save(); g.translate(x, y); g.rotate(r); g.font = `900 ${z}px Noto`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = z * .24; g.strokeStyle = INK; g.strokeText(s, 0, 0); g.fillStyle = c; g.fillText(s, 0, 0); g.restore(); };
+word('啪！', 500, 300, 104, -.12, '#ffd23e');
+// iPad：玩家的骨架做同一招
+g.save(); g.translate(1000, 356); g.rotate(.05);
+const W = 330, H = 440, box = (x, y, w, h, r, c) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
+box(-W / 2 - 14, -H / 2 - 14, W + 28, H + 28, 42, '#fff6df'); box(-W / 2 - 7, -H / 2 - 7, W + 14, H + 14, 36, INK); 
+g.beginPath(); g.roundRect(-W / 2 + 14, -H / 2 + 14, W - 28, H - 28, 16); g.clip(); g.fillStyle = '#2a94bd'; g.fillRect(-W, -H, W * 2, H * 2); g.fillStyle = '#1f6fae'; g.fillRect(-W, 120, W * 2, 200);
+const J = { h: [-6, -128], s1: [-52, -70], s2: [44, -76], e1: [-88, -10], w1: [-62, 44], e2: [92, -104], w2: [128, -150], p1: [-34, 52], p2: [30, 52], k1: [-56, 118], k2: [48, 116], a1: [-78, 184], a2: [70, 184] };
+const L = [['s1', 's2'], ['s1', 'e1'], ['e1', 'w1'], ['s2', 'e2'], ['e2', 'w2'], ['s1', 'p1'], ['s2', 'p2'], ['p1', 'p2'], ['p1', 'k1'], ['k1', 'a1'], ['p2', 'k2'], ['k2', 'a2']];
+g.lineCap = g.lineJoin = 'round';
+for (const [c, w] of [['#fff6df', 62]]) { g.strokeStyle = c; g.lineWidth = w; for (const [a, b] of L) { g.beginPath(); g.moveTo(...J[a]); g.lineTo(...J[b]); g.stroke(); } g.fillStyle = c; g.fillRect(-48, -70, 90, 130); g.beginPath(); g.arc(...J.h, 42, 0, 7); g.fill(); }
+for (const [c, w] of [[INK, 22], ['#ffd23e', 11]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const [a, b] of L) { g.moveTo(...J[a]); g.lineTo(...J[b]); } g.stroke(); }
+for (const k in J) if (k !== 'h') { g.beginPath(); g.arc(...J[k], /w|a/.test(k) ? 15 : 9, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(...J[k], /w|a/.test(k) ? 11 : 6, 0, 7); g.fillStyle = '#c8322b'; g.fill(); }
+g.restore();
+g.beginPath(); g.arc(1011, 137, 5, 0, 7); g.fillStyle = '#8fe3ff'; g.fill();
+document.title = 'ready';
+</script></html>
