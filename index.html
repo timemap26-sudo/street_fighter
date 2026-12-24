@@ -27,7 +27,7 @@
 </div>
 <video id="cam-video" playsinline muted aria-hidden="true"></video>
 
-<div id="touch" aria-hidden="true">
+<div id="touch" class="touch-pad" aria-hidden="true">
   <div class="stick"><div class="nub"></div></div>
   <div class="pads">
     <button data-act="super" class="b-super">大絕</button>
@@ -53,9 +53,14 @@
       <label><input type="radio" name="hero" value="chili"><canvas width="220" height="260"></canvas><b>小辣</b><span>雞排攤主，出手快</span></label>
     </fieldset>
     <div class="go">
+      <fieldset class="count"><legend>幾個人玩</legend>
+        <label><input type="radio" name="players" value="1" checked><b>一個人</b></label>
+        <label><input type="radio" name="players" value="2"><b>兩個人</b></label>
+      </fieldset>
       <button id="btn-cam" role="switch" aria-checked="false"><i></i><span>鏡頭體感<small>站在 iPad 前用身體打</small></span></button>
       <button class="big" data-start="endless">無盡街頭<small>撐越多波分數越高</small></button>
       <button class="big alt" data-start="relax">紓壓模式<small>不會死，打到爽為止</small></button>
+      <button class="big duel" data-start="versus">兩人對打<small>先贏兩回合的人獲勝</small></button>
       <button class="link" data-open="moves">招式表</button>
       <p id="best"></p>
     </div>

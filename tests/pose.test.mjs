@@ -1,7 +1,7 @@
 // node --test tests/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PoseReader } from '../js/pose.js';
+import { PoseReader, assign } from '../js/pose.js';
 
 const ASPECT = 4 / 3, U = 0.12;
 // 假人：手的位置以肩寬為單位、相對於自己的肩膀，[往外, 往下, 往前]。手臂上下段各 0.8
@@ -74,23 +74,55 @@ for (const fps of [15, 30, 60]) {
     p.to({ l: [-0.42, 0.5, 0.9], r: [-0.42, 0.5, 0.9] }, 150).hold(200); assert.deepEqual(p.take(), ['clap']);
   });
 }
-for (const o of [{}, { hips: false, legs: false }]) test(`身體傾斜控制走路與跑步${o.legs === false ? '（看不到腰）' : ''}`, () => {
-  const p = player(o).hold(5200); assert.ok(p.R.base);
-  p.to({ ...o, lean: 5 }, 200).hold(200); assert.equal(p.out.x, 0, '微晃不走');
-  for (const s of [1, -1]) {
-    p.to({ ...o, lean: 15 * s }, 250).hold(200); assert.equal(p.out.x, 0.68 * s);
-    p.to({ ...o, lean: 28 * s }, 200).hold(200); assert.equal(p.out.x, s);
-    p.to({ ...o }, 300).hold(200); assert.equal(p.out.x, 0);
+const FAR = [1.5, 0, 0.2], ACROSS = [-1.45, 0, 0.5]; // 手往外平舉、橫過身體指另一邊
+for (const fps of [15, 30, 60]) test(`${fps}fps：單手指著就走，指久了會跑，放下就停`, () => {
+  const p = ready(fps);
+  for (const [hand, s] of [['r', 1], ['l', -1]]) {
+    p.to({ [hand]: FAR }, 350).hold(350); assert.equal(p.out.x, 0.68 * s); assert.equal(p.out.z, 0);
+    p.hold(1000); assert.equal(p.out.x, s, '指久了用跑的');
+    p.to({}, 300).hold(200); assert.equal(p.out.x, 0, '放下就停');
   }
-  assert.deepEqual(p.take(), []);
+  assert.deepEqual(p.take(), [], '指方向不算出招');
 });
-test('換位置站不會走；邊歪邊出拳照樣算；踢腿時身體歪不會走', () => {
-  const p = ready(30).to({ x: 1.5 }, 600).hold(200); assert.equal(p.out.x, 0); assert.deepEqual(p.take(), []);
-  p.to({ ...guard, lean: 15 }, 300).hold(200); p.to({ ...guard, lean: 15, r: [-0.2, 0, 1.55] }, 130).hold(60); assert.deepEqual(p.take(), ['punch']); assert.equal(p.out.x, 0.68);
-  p.to({}, 300).hold(300); p.take(); p.to({ kneeR: 0.8, lean: -18 }, 180).hold(100); assert.equal(p.out.x, 0); assert.deepEqual(p.take(), ['kick']);
+test('哪隻手指都可以；斜上斜下會前後走', () => {
+  const p = ready(30);
+  p.to({ r: ACROSS }, 900).hold(400); assert.equal(p.out.x, -0.68); p.to({}, 700).hold(300); p.take();
+  p.to({ r: [1.1, -1.1, 0] }, 400).hold(350); assert.ok(p.out.x > 0 && p.out.z < 0);
+  p.to({ r: [0.1, -1.55, 0] }, 300).hold(350); assert.equal(p.out.x, 0); assert.ok(p.out.z < 0);
+  p.to({ r: [1.1, -1.1, 0] }, 200).to({ r: [1.5, -0.2, 0] }, 200).to({ r: [1.15, 1, 0] }, 300).hold(350); assert.ok(p.out.x > 0 && p.out.z > 0);
+  p.to({}, 300).hold(300); assert.equal(p.out.x, 0); assert.equal(p.out.z, 0); assert.deepEqual(p.take(), []);
 });
-test('雙腳高低不一樣地站著，傾斜還是能走', () => {
-  const p = ready(30).to({ kneeR: 0.35 }, 300).hold(700); p.to({ kneeR: 0.35, lean: 15 }, 250).hold(200); assert.equal(p.out.x, 0.68);
+test('手垂著直接往前出拳也算', () => {
+  const p = ready(30).to({ r: [-0.1, 0.4, 0.4] }, 130).to({ r: [-0.2, 0, 1.55] }, 130).hold(60); assert.deepEqual(p.take(), ['punch']);
+});
+test('手自然垂著、叉腰、朝鏡頭伸直、身體歪、換位置都不會走', () => {
+  const p = ready(30);
+  for (const q of [{ r: [0.5, 1.45, 0] }, { l: [0.3, 1.1, 0], r: [0.3, 1.1, 0] }, { ...guard }, { ...guard, r: [-0.2, 0, 1.55] }, { lean: 25 }, { x: 1.5 }]) { p.to(q, 300).hold(500); assert.equal(p.out.x, 0, JSON.stringify(q)); assert.equal(p.out.z, 0); }
+});
+test('出拳、巴掌不會變成走路；一手指路一手還能出拳', () => {
+  const p = ready(30).to(guard, 300).hold(300); p.take();
+  for (let i = 0; i < 4; i++) { p.to({ ...guard, l: [1.5, 0, 0.3] }, 130).hold(100); assert.equal(p.out.x, 0); p.to(guard, 160).hold(100); assert.equal(p.out.x, 0); }
+  assert.deepEqual(p.take(), Array(4).fill('punch'));
+  p.to({ l: GUARD, r: FAR }, 300).hold(400); p.take(); assert.equal(p.out.x, 0.68);
+  p.to({ l: [-0.2, 0, 1.55], r: FAR }, 130).hold(60); assert.deepEqual(p.take(), ['punch']); assert.ok(p.out.x > 0);
+});
+test('雙手一起張開不走路；指著走再張開另一手，方向還在', () => {
+  const p = ready(30).to({ l: FAR, r: FAR }, 300).hold(500); assert.equal(p.out.x, 0); assert.deepEqual(p.take(), ['tee']);
+  p.to({}, 300).hold(300); p.to({ r: [1.5, 0, 0] }, 300).hold(400); p.take();
+  p.to({ l: [1.5, 0, 0], r: [1.5, 0, 0] }, 300).hold(200); assert.deepEqual(p.take(), ['tee']); assert.ok(p.out.x > 0);
+});
+test('往斜前方指也會走', () => {
+  const p = ready(30).to({ r: [0.7, 0, 1.35] }, 350).hold(400); assert.equal(p.out.x, 0.68);
+});
+test('手伸出畫面外時用手肘判斷', () => {
+  const p = ready(30).to({ r: FAR }, 350).hold(350), off = (lm) => { lm[16].visibility = 0.1; lm[16].x = -0.05; return lm; };
+  let t = 60000, out; for (let i = 0; i < 20; i++) { const [lm, wl] = body({ r: FAR }); out = p.R.read(off(lm), wl, ASPECT, (t += 33)); } assert.ok(out.x > 0);
+});
+test('兩個人：左邊是 P1、右邊是 P2，少一個人時不會認錯', () => {
+  const at = (x) => body({ x: x * 4 })[0], L = at(-1), R = at(1), last = [];
+  assert.deepEqual(assign([R, L], 2, last), [1, 0]); assert.deepEqual(assign([L, R], 2, last), [0, 1]);
+  assert.deepEqual(assign([R], 2, last), [-1, 0]); assert.deepEqual(assign([at(-0.6)], 2, last), [0, -1]); assert.deepEqual(assign([], 2, last), [-1, -1]);
+  assert.deepEqual(assign([R, at(1.02)], 2, last), [-1, 0], '同一個人重複偵測'); assert.deepEqual(assign([L], 1, []), [0]); assert.deepEqual(assign([], 1, []), [-1]);
 });
 test('站著呼吸晃動、慢慢往前走都不會亂出招', () => {
   const p = ready(30);

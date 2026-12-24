@@ -3,9 +3,9 @@ import { drawFighter, sample, solve, lerpPose, INK } from './rig.js';
 import { POSE, walkPose } from './moves.js';
 import { FLOOR } from './game.js';
 import { FONT } from './fx.js';
-import { HEROES } from './cast.js';
 
 const NUM = '"Dela Game","Noto Sans TC Game",sans-serif';
+export const TINT = ['#ffd23e', '#8fe3ff']; // P1、P2
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches; // 減少動態效果
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -60,14 +60,14 @@ export class Renderer {
     g.save();
     // 鏡頭震動與縮放
     const s = CALM ? 0 : G.fx.shake; if (s) g.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
-    const z = G.zoom + s * 0.0012, fx = clamp(G.p.x - G.cam, vw * 0.25, vw * 0.75), fy = 380;
+    const z = G.zoom + s * 0.0012, fx = clamp(G.midX - G.cam, vw * 0.25, vw * 0.75), fy = 380;
     g.translate(fx, fy); g.scale(z, z); g.translate(-fx, -fy);
     this.stage.draw(g, G.cam, vw, G.wave, tick);
     if (G.cine) { g.fillStyle = `rgba(20,8,24,${Math.min(0.62, G.cine.t * 0.04)})`; g.fillRect(-90, -90, vw + 180, 720); }
     g.translate(-G.cam, 0);
     if (G.crater) this.crater(g, G.crater);
 
-    const all = [...G.props, ...G.items.map((i) => ((i.item = true), i)), ...G.foes, G.p].sort((a, b) => a.z - b.z || (a.hero ? 1 : -1));
+    const all = [...G.props, ...G.items.map((i) => ((i.item = true), i)), ...G.foes, ...G.ps].sort((a, b) => a.z - b.z || (a.hero ? 1 : -1));
     for (const o of all) this.shadow(g, o);
     G.fx.draw(g, false);
     for (const o of all) { if (o.prop) this.prop(g, o); else if (o.item) this.item(g, o, tick); else this.fighter(g, o, G, tick); }
@@ -75,7 +75,7 @@ export class Renderer {
     if (G.cine) this.palm(g, G);
     G.fx.draw(g, true);
     for (const f of G.foes) this.marks(g, f, tick);
-    this.marks(g, G.p, tick);
+    for (const p of G.ps) { this.marks(g, p, tick); if (G.duo) this.tag(g, G, p, tick); }
     g.translate(G.cam, 0);
     this.stage.drawFront(g, G.cam, vw, tick);
     g.restore();
@@ -128,6 +128,17 @@ export class Renderer {
       g.font = `700 16px ${FONT}`; const w = g.measureText(f.say.text).width + 24, by = y - 34, pop = Math.min(1, (f.say.max ||= f.say.t, f.say.max - f.say.t + 2) / 7);
       g.save(); g.translate(f.x, by + 20); g.scale(pop, pop); g.beginPath(); g.roundRect(-w / 2, -40, w, 31, 9); g.moveTo(-7, -10); g.lineTo(2, 2); g.lineTo(9, -10); g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#fffdf4'; g.fill(); g.fillStyle = INK; g.textAlign = 'center'; g.fillText(f.say.text, 0, -18.5); g.restore();
     }
+  }
+  // 雙人時頭上標 P1／P2；倒下的人顯示救援進度
+  tag(g, G, p, tick) {
+    const c = TINT[p.no - 1];
+    if (p.dead) {
+      if (p.state !== 'down' || G.versus) return; const y = FLOOR + p.z - 78;
+      this.text(g, tick % 40 < 28 ? '救人' : '', p.x, y, 20, c, 'center'); this.bar(g, p.x - 34, y + 8, 64, 8, p.rescue / 90, c); return;
+    }
+    const y = FLOOR + p.z - p.y - 172 * p.scale; if (p.state === 'down' || p.say) return;
+    this.text(g, `P${p.no}`, p.x, y, 17, c, 'center', NUM);
+    g.beginPath(); g.moveTo(p.x - 7, y + 5); g.lineTo(p.x + 7, y + 5); g.lineTo(p.x, y + 13); g.closePath(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); g.fillStyle = c; g.fill();
   }
   star(g, x, y, r, c) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); g.fillStyle = c; g.fill(); }
 
@@ -184,29 +195,42 @@ export class Renderer {
   }
   text(g, s, x, y, size, c = '#fff', al = 'left', font = FONT, w = 900) { g.font = `${w} ${size}px ${font}`; g.textAlign = al; g.lineJoin = 'round'; g.lineWidth = Math.max(3.5, size * 0.24); g.strokeStyle = INK; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); }
 
+  // 一位玩家的頭像、血條、氣條
+  panel(g, G, p, tick) {
+    const full = p.ki >= 100;
+    g.beginPath(); g.arc(50, 52, 37, 0, 7); g.fillStyle = G.duo ? TINT[p.no - 1] : INK; g.fill(); g.beginPath(); g.arc(50, 52, 33, 0, 7); g.fillStyle = full ? '#f0b429' : '#c8322b'; g.fill();
+    g.save(); g.beginPath(); g.arc(50, 52, 33, 0, 7); g.clip(); g.translate(44, 251); g.scale(1.42, 1.42);
+    drawFighter(g, { ...p.def.look, scale: 1 }, POSE.chill, { face: p.hp <= 0 ? 'dizzy' : p.state === 'hurt' || p.state === 'launch' ? 'hurt' : G.combo > 9 ? 'attack' : 'smug', prints: p.prints }); g.restore();
+    this.text(g, G.duo ? `P${p.no} ${p.def.name}` : p.def.name, 96, 33, 19, G.duo ? TINT[p.no - 1] : '#fff');
+    p.shown = p.shown === undefined || p.hp > p.shown ? p.hp : p.shown + (p.hp - p.shown) * 0.06;
+    this.bar(g, 97, 41, 215, 17, p.shown / p.maxHp, '#fff1c9'); const r = p.hp / p.maxHp;
+    if (r > 0) this.bar(g, 97, 41, 215, 17, r, r > 0.5 ? '#5fc26a' : r > 0.25 ? '#f0b429' : tick % 20 < 10 ? '#ff5a4a' : '#c8322b', p.shown > p.hp + 1 ? '#fff1c9' : undefined);
+    this.text(g, '氣', 95, 83, 16, '#8fe3ff');
+    for (let i = 0; i < 4; i++) this.bar(g, 118 + i * 45, 69, 39, 11, clamp((p.ki - i * 25) / 25, 0, 1), full ? (tick % 16 < 8 ? '#ffd23e' : '#fff3b0') : '#36b7e8');
+    if (G.versus) for (let i = 0; i < 2; i++) this.star(g, 262 + i * 26, 27, 10, i < p.wins ? '#ffd23e' : '#3a2f42');
+  }
+
   hud(g, G, tick) {
-    const p = G.p, vw = this.vw, hero = HEROES[G.hero];
+    const vw = this.vw, duo = G.duo;
     g.save(); g.textBaseline = 'alphabetic';
     const top = g.createLinearGradient(0, 0, 0, 120); top.addColorStop(0, 'rgba(23,14,26,.6)'); top.addColorStop(1, 'rgba(23,14,26,0)'); g.fillStyle = top; g.fillRect(0, 0, vw, 120);
-    // 頭像
-    g.beginPath(); g.arc(50, 52, 37, 0, 7); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(50, 52, 33, 0, 7); g.fillStyle = G.ki >= 100 ? '#f0b429' : '#c8322b'; g.fill();
-    g.save(); g.beginPath(); g.arc(50, 52, 33, 0, 7); g.clip(); g.translate(44, 251); g.scale(1.42, 1.42);
-    drawFighter(g, { ...hero.look, scale: 1 }, POSE.chill, { face: p.hp <= 0 ? 'dizzy' : p.state === 'hurt' || p.state === 'launch' ? 'hurt' : G.combo > 9 ? 'attack' : 'smug', prints: p.prints }); g.restore();
-    this.text(g, hero.name, 96, 33, 19);
-    this.shown = this.shown === undefined || p.hp > this.shown ? p.hp : this.shown + (p.hp - this.shown) * 0.06;
-    this.bar(g, 97, 41, 215, 17, this.shown / p.maxHp, '#fff1c9'); const r = p.hp / p.maxHp;
-    if (r > 0) { g.save(); this.bar(g, 97, 41, 215, 17, r, r > 0.5 ? '#5fc26a' : r > 0.25 ? '#f0b429' : tick % 20 < 10 ? '#ff5a4a' : '#c8322b', this.shown > p.hp + 1 ? '#fff1c9' : undefined); g.restore(); }
-    this.text(g, '氣', 95, 83, 16, '#8fe3ff');
-    for (let i = 0; i < 4; i++) this.bar(g, 118 + i * 45, 69, 39, 11, clamp((G.ki - i * 25) / 25, 0, 1), G.ki >= 100 ? (tick % 16 < 8 ? '#ffd23e' : '#fff3b0') : '#36b7e8');
+    if (G.duo) { const k = clamp((vw - 150) / 660, 0.75, 1); for (const q of G.ps) { g.save(); g.translate(q.no > 1 ? vw - 322 * k : 0, 0); g.scale(k, k); this.panel(g, G, q, tick); g.restore(); } } else this.panel(g, G, G.ps[0], tick);
     // 中央與右上
-    const mid = Math.max(vw / 2, 382);
-    this.text(g, String(G.score).padStart(6, '0'), vw - 22, 40, 27, '#fff', 'right', NUM);
-    this.text(g, `擊倒 ${G.kos} 人`, vw - 22, 64, 16, '#ffd23e', 'right');
-    this.text(g, G.mode === 'relax' ? '紓壓模式' : G.wave ? `第 ${G.wave} 波` : '準備開打', mid, 34, 19, '#fff', 'center');
-    if (G.lock) { const left = G.queue.length + G.foes.filter((e) => !e.dead).length; this.text(g, `還剩 ${left} 人`, mid, 55, 14, '#e9dfcf', 'center'); }
+    const left = G.queue.length + G.foes.filter((e) => !e.dead).length, where = G.mode === 'relax' ? '紓壓模式' : G.wave ? `第 ${G.wave} 波` : '準備開打';
+    if (G.versus) this.text(g, `第 ${G.round} 回合`, vw / 2, 34, 19, '#fff', 'center');
+    else if (duo) {
+      this.text(g, where, vw / 2, 26, 16, '#fff', 'center'); this.text(g, String(G.score).padStart(6, '0'), vw / 2, 52, 21, '#fff', 'center', NUM);
+      this.text(g, G.lock ? `還剩 ${left} 人` : `擊倒 ${G.kos} 人`, vw / 2, 72, 14, '#ffd23e', 'center');
+    } else {
+      const mid = Math.max(vw / 2, 382);
+      this.text(g, String(G.score).padStart(6, '0'), vw - 22, 40, 27, '#fff', 'right', NUM);
+      this.text(g, `擊倒 ${G.kos} 人`, vw - 22, 64, 16, '#ffd23e', 'right');
+      this.text(g, where, mid, 34, 19, '#fff', 'center');
+      if (G.lock) this.text(g, `還剩 ${left} 人`, mid, 55, 14, '#e9dfcf', 'center');
+    }
     // 敵人血條
     const boss = G.bossRef && !G.bossRef.gone ? G.bossRef : null, e = boss || (G.lastFoeT > 0 ? G.lastFoe : null);
-    if (e) { const w = boss ? 330 : 170, x = boss ? vw / 2 - w / 2 : vw - 22 - w, y = boss ? 496 : 90; this.bar(g, x, y, w, boss ? 15 : 10, e.hp / e.maxHp, boss ? '#e8413a' : '#f0702a'); this.text(g, e.def.name, boss ? vw / 2 : vw - 22, y + (boss ? -8 : 27), boss ? 18 : 14, '#fff', boss ? 'center' : 'right'); }
+    if (e) { const w = boss ? 330 : 170, x = boss ? vw / 2 - w / 2 : vw - 22 - w, y = boss ? 496 : duo ? 102 : 90; this.bar(g, x, y, w, boss ? 15 : 10, e.hp / e.maxHp, boss ? '#e8413a' : '#f0702a'); this.text(g, e.def.name, boss ? vw / 2 : vw - 22, y + (boss ? -8 : 27), boss ? 18 : 14, '#fff', boss ? 'center' : 'right'); }
     // 連擊
     if (G.combo > 1) {
       const pop = 1 + Math.max(0, G.comboT - 127) * 0.045, c = G.combo, rank = c >= 80 ? '神之掌' : c >= 50 ? '巴爆全場' : c >= 30 ? '超猛' : c >= 15 ? '有夠狠' : c >= 7 ? '好爽' : '', cc = c >= 30 ? '#ff6b7d' : c >= 15 ? '#ffd23e' : '#fff';
@@ -214,13 +238,13 @@ export class Renderer {
       this.bar(g, 34, rank ? 218 : 186, 110, 4, G.comboT / 135, cc);
     }
     // 前進
-    if (!G.lock && G.wave && !p.dead && tick % 50 < 34) { this.text(g, '前進', vw - 74, 268, 34, '#ffd23e', 'right'); g.beginPath(); g.moveTo(vw - 62, 238); g.lineTo(vw - 24, 257); g.lineTo(vw - 62, 276); g.closePath(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#ffd23e'; g.fill(); }
-    if (r < 0.28 && !p.dead) { const v = g.createRadialGradient(vw / 2, 270, 220, vw / 2, 270, vw * 0.752); v.addColorStop(0, 'rgba(200,20,20,0)'); v.addColorStop(1, `rgba(200,20,20,${0.3 + Math.sin(tick * 0.12) * 0.12})`); g.fillStyle = v; g.fillRect(0, 0, vw, 540); }
-    if (G.banner) this.banner(g, G.banner, vw);
+    if (!G.lock && G.wave && G.alive.length && tick % 50 < 34) { this.text(g, '前進', vw - 74, 268, 34, '#ffd23e', 'right'); g.beginPath(); g.moveTo(vw - 62, 238); g.lineTo(vw - 24, 257); g.lineTo(vw - 62, 276); g.closePath(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#ffd23e'; g.fill(); }
+    const r = duo ? 1 : G.ps[0].hp / G.ps[0].maxHp; if (r < 0.28 && r > 0) { const v = g.createRadialGradient(vw / 2, 270, 220, vw / 2, 270, vw * 0.752); v.addColorStop(0, 'rgba(200,20,20,0)'); v.addColorStop(1, `rgba(200,20,20,${0.3 + Math.sin(tick * 0.12) * 0.12})`); g.fillStyle = v; g.fillRect(0, 0, vw, 540); }
+    if (G.banner) this.banner(g, G.banner, vw, duo ? 200 : 158);
     g.restore();
   }
-  banner(g, b, vw) {
-    const e = b.max - b.t, i = Math.min(1, e / 7), o = Math.min(1, b.t / 9), k = i * o, y = 158;
+  banner(g, b, vw, y) {
+    const e = b.max - b.t, i = Math.min(1, e / 7), o = Math.min(1, b.t / 9), k = i * o;
     g.save(); g.globalAlpha = k; g.translate(vw / 2, y); g.rotate(-0.035); g.scale(0.82, (0.4 + 0.6 * k) * 0.82);
     g.fillStyle = INK; g.beginPath(); g.moveTo(-vw * 0.75 * i, -44); g.lineTo(vw * 0.75, -36); g.lineTo(vw * 0.75 * i, 38); g.lineTo(-vw * 0.75, 34); g.fill();
     g.fillStyle = '#c8322b'; g.beginPath(); g.moveTo(-vw * 0.75 * i, -37); g.lineTo(vw * 0.75, -30); g.lineTo(vw * 0.75 * i, 31); g.lineTo(-vw * 0.75, 28); g.fill();
