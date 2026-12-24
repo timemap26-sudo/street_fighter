@@ -89,7 +89,7 @@ if (matchMedia('(hover: none) and (pointer: coarse)').matches) touchOn(); else a
 
 // ---------- 鏡頭體感 ----------
 let useCam = false, camReturn = null, shownAt = 0, stickUntil = 0, stickY = 0, labelT = 0;
-const CAM_MOVES = [['拳', '出拳'], ['巴掌', '手張開往內橫掃'], ['踢', '抬腳踢'], ['過肩摔', '雙手合掌一拍'], ['跳', '往上跳'], ['移動', '往左右站，越遠跑越快'], ['氣功彈／旋風腿', '雙手張開／邊走邊張開'], ['沖天砲／如來大巴掌', '雙手高舉／氣滿時高舉'], ['震地拳', '蹲下']];
+const CAM_MOVES = [['拳', '出拳'], ['巴掌', '手張開往內橫掃'], ['踢', '抬腳踢'], ['過肩摔', '雙手合掌一拍'], ['跳', '往上跳'], ['移動', '身體往左右傾斜，歪多一點就跑'], ['氣功彈／旋風腿', '雙手張開／邊走邊張開'], ['沖天砲／如來大巴掌', '雙手高舉／氣滿時高舉'], ['震地拳', '蹲下']];
 const camRows = () => CAM_MOVES.map(([a, b]) => `<p><span>${a}</span><kbd>${b}</kbd></p>`).join('');
 $('#cam-table').innerHTML = `<div>${camRows()}</div>`;
 const say = (s) => { const e = $('#cam-say'); if (e.textContent !== s) e.textContent = s; };
@@ -115,7 +115,7 @@ function camera(now) {
   if (mode === 'cam') {
     $('.meter i').style.width = `${R.progress * 100}%`;
     if (R.base) { if (camReturn) { camReturn = null; show('pause'); resume(); } else start(lastMode); return; }
-    say(!r.person ? '往後站，讓鏡頭看到你全身' : R.progress < 0.12 ? '站到中間，站好別動' : r.legs ? '很好，別動' : '再退後一點，看到膝蓋才能踢'); return;
+    say(!r.person ? '往後站，讓鏡頭看到你全身' : R.progress < 0.12 ? '站直，別動' : r.legs ? '很好，別動' : '再退後一點，看到膝蓋才能踢'); return;
   }
   $('#pip').classList.toggle('lost', !r.person);
   if (mode === 'pause' || mode === 'over') { if (R.raisedFor > 700 && now - shownAt > 1200) { if (mode === 'pause') resume(); else start(lastMode); } return; }
