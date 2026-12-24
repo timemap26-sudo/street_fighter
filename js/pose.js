@@ -4,6 +4,7 @@ const N = 0, SH = [11, 12], EL = [13, 14], WR = [15, 16], HIP = [23, 24], KN = [
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
+const lean = (sc, hc) => (Math.atan2(sc.x - hc.x, hc.y - sc.y) * 180) / Math.PI; // 上半身傾斜角度，往右為正
 const seen = (p) => (p.visibility ?? 1) > 0.5;
 
 export class PoseReader {
@@ -17,7 +18,7 @@ export class PoseReader {
     this.hist = []; this.teeT = 0; this.raiseT = 0; this.squatT = 0;
     this.kickArmed = false; this.tee = true; this.raise = true; // 先放下手腳才算新動作，免得一開場就誤觸
     this.squat = false;
-    this.jumpWait = 0; this.apart = -1e9; this.clapWait = 0; this.kickWait = 0; this.stick = 0; this.walking = false; this.lastT = null;
+    this.jumpWait = 0; this.apart = -1e9; this.clapWait = 0; this.kickWait = 0; this.dir = 0; this.legT = 0; this.lastT = null;
     this.raisedFor = 0;
   }
 
@@ -40,10 +41,17 @@ export class PoseReader {
     if (size > U * 0.75 && size < U * 1.35) B.U += (size - U) * Math.min(1, dt / 4000);
     this.hist.push({ t, dy }); while (this.hist[0].t < t - 600) this.hist.shift();
 
-    // ---- 左右站位 → 走路 ----
-    const off = ((useHip ? hc.x : sc.x) - B.x) / U, ao = Math.abs(off);
-    this.walking = ao > (this.walking ? 0.38 : 0.52);
-    out.x = this.walking ? Math.sign(off) * (ao > 1.25 ? 1 : 0.68) : 0;
+    // ---- 身體傾斜 → 走路，站直就停。和站在哪裡無關 ----
+    // 看不到腰時改用肩膀偏離中心的距離估角度；抬腳踢時身體本來就會歪，先維持原狀（最多半秒，雙腳前後站開的人才不會走不動）
+    const legUp = out.legs && Math.abs(P[25].y - P[26].y) / U > 0.25;
+    this.legT = legUp ? this.legT + dt : 0;
+    if (B.hip !== null && !hips) this.dir = 0;
+    else if (!legUp || this.legT > 500) {
+      const a = B.hip !== null ? lean(sc, hc) - B.lean : (Math.atan2(sc.x - B.x, 1.6 * U) * 180) / Math.PI, m = Math.abs(a);
+      const on = m > (this.dir ? 7 : 11), run = m > (Math.abs(this.dir) === 1 ? 17 : 21);
+      this.dir = on ? Math.sign(a) * (run ? 1 : 0.68) : 0;
+    }
+    out.x = this.dir;
 
     // ---- 雙手高舉、張開、合掌 ----
     const W = WR.map((i) => P[i]), S = SH.map((i) => P[i]), arms = WR.map((i) => seen(P[i]));
@@ -98,14 +106,14 @@ export class PoseReader {
 
   // 站定一會兒就記住中心點、身高與肩寬。看不到腳也能玩，只是多等一下讓人有機會退後
   calibrate(sc, hc, hips, size, legs, t) {
-    this.still.push({ t, x: (hips ? hc : sc).x, sh: sc.y, hip: hips ? hc.y : null, size, legs });
+    this.still.push({ t, x: (hips ? hc : sc).x, sh: sc.y, hip: hips ? hc.y : null, lean: hips ? lean(sc, hc) : 0, size, legs });
     const last = this.still[this.still.length - 1];
-    const bad = this.still.findLastIndex((q) => Math.abs(q.x - last.x) > last.size * 0.22 || Math.abs(q.sh - last.sh) > last.size * 0.2 || Math.abs(q.size - last.size) > last.size * 0.22);
+    const bad = this.still.findLastIndex((q) => Math.abs(q.x - last.x) > last.size * 0.22 || Math.abs(q.sh - last.sh) > last.size * 0.2 || Math.abs(q.lean - last.lean) > 6 || Math.abs(q.size - last.size) > last.size * 0.22);
     if (bad >= 0) this.still.splice(0, bad + 1);
     const need = legs ? 1400 : 4500; this.progress = clamp((t - this.still[0].t) / need, 0, 1);
     if (this.progress < 1) return;
     const m = (f) => { const v = this.still.map(f).sort((a, b) => a - b); return v[v.length >> 1]; };
-    this.base = { x: m((q) => q.x), sh: m((q) => q.sh), hip: this.still.every((q) => q.hip !== null) ? m((q) => q.hip) : null, U: m((q) => q.size) };
+    this.base = { x: m((q) => q.x), sh: m((q) => q.sh), hip: this.still.every((q) => q.hip !== null) ? m((q) => q.hip) : null, lean: m((q) => q.lean), U: m((q) => q.size) };
     this.still.length = 0; this.reset();
   }
 }
