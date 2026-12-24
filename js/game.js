@@ -93,7 +93,7 @@ export class Game {
     p.pt = p.t; p.t += 1;
     if (p.inv > 0) p.inv--;
     if (this.chain.t > 0) this.chain.t--;
-    const ix = inp.x, iz = inp.y;
+    const ix = inp.x, iz = inp.y || (inp.assist ? this.lane(p) : 0);
     switch (p.state) {
       case 'land': if (p.t > 5) p.set('free'); /* fallthrough */
       case 'free': {
@@ -125,6 +125,7 @@ export class Game {
     const b = inp.take('super', 'special', 'grab', 'throw', 'punch', 'kick', 'slap', 'jump', 'dash');
     if (!b) return false;
     if (inp.x) p.face = Math.sign(inp.x);
+    if (inp.assist && b !== 'jump' && b !== 'dash') this.aim(p);
     const fwd = inp.x * p.face > 0;
     if (b === 'super') {
       if (!this.canPay(100)) { this.noKi(p); return false; }
@@ -151,6 +152,18 @@ export class Game {
     const c = this.chain, seq = CHAINS[b];
     c.i = c.cat === b && c.t > 0 ? (c.i + 1) % seq.length : 0; c.cat = b; c.t = 60;
     p.start(seq[c.i], p.def === HEROES.chili ? 1.12 : 1); sfx('whoosh'); return true;
+  }
+  // 鏡頭體感沒有上下走位，也很難精準轉身：自動對齊前後排、轉向最近的人並滑近一點
+  nearFoe(p, far) {
+    let best = null, bd = far;
+    for (const e of this.foes) { if (e.dead || e.gone || e.y > 60 || ['down', 'getup', 'thrown'].includes(e.state)) continue; const d = Math.abs(e.x - p.x) + Math.abs(e.z - p.z) * 0.8; if (d < bd) { bd = d; best = e; } }
+    return best;
+  }
+  lane(p) { const e = this.nearFoe(p, 420), d = e ? e.z - p.z : 0; return Math.abs(d) < 5 ? 0 : clamp(d / 24, -1, 1); }
+  aim(p) {
+    const e = this.nearFoe(p, 230); if (!e) return;
+    const dx = e.x - p.x; p.face = Math.sign(dx) || p.face;
+    p.vx += p.face * clamp((Math.abs(dx) - 58) / 2, 0, 16); p.vz = clamp((e.z - p.z) * 0.35, -14, 14);
   }
   noKi(p) { this.fx.word(p.x, FLOOR + p.z - 175, '氣不夠！', 22, '#9fd8ff'); }
   airAct(p) {

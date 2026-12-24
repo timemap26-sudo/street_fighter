@@ -5,13 +5,27 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>街頭巴王｜無盡街頭格鬥</title>
 <meta name="description" content="拳打、腳踢、甩巴掌、過肩摔。一條街打到底的橫向格鬥遊戲，電腦手機開網頁就能玩。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="街頭巴王">
+<meta property="og:title" content="街頭巴王｜站到 iPad 前面，用身體打架">
+<meta property="og:description" content="開鏡頭，真的出拳、真的甩巴掌。免下載、免費，iPad、手機、電腦開網頁就能玩。">
+<meta property="og:url" content="https://timemap26-sudo.github.io/street_fighter/">
+<meta property="og:image" content="https://timemap26-sudo.github.io/street_fighter/social/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="阿虎一巴掌把路人甩飛，旁邊是站在 iPad 前揮手的玩家骨架">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#17131c">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/noto-game.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="view"><canvas id="game" aria-label="街頭巴王遊戲畫面"></canvas></div>
+<div id="view"><canvas id="game" aria-label="街頭巴王遊戲畫面"></canvas>
+  <div id="pip" hidden><canvas></canvas><b role="status"></b></div>
+</div>
+<video id="cam-video" playsinline muted aria-hidden="true"></video>
 
 <div id="touch" aria-hidden="true">
   <div class="stick"><div class="nub"></div></div>
@@ -39,6 +53,7 @@
       <label><input type="radio" name="hero" value="chili"><canvas width="220" height="260"></canvas><b>小辣</b><span>雞排攤主，出手快</span></label>
     </fieldset>
     <div class="go">
+      <button id="btn-cam" role="switch" aria-checked="false"><i></i><span>鏡頭體感<small>站在 iPad 前用身體打</small></span></button>
       <button class="big" data-start="endless">無盡街頭<small>撐越多波分數越高</small></button>
       <button class="big alt" data-start="relax">紓壓模式<small>不會死，打到爽為止</small></button>
       <button class="link" data-open="moves">招式表</button>
@@ -50,6 +65,8 @@
 <section id="pause" class="screen dim" hidden>
   <div class="card"><h2>暫停</h2>
     <button class="big" id="btn-resume">繼續打</button>
+    <p id="pause-cam" hidden>雙手高舉也可以繼續</p>
+    <button class="link" id="btn-recam" hidden>重新對鏡頭</button>
     <button class="link" data-open="moves">招式表</button>
     <button class="link" id="btn-quit">回主選單</button></div>
 </section>
@@ -59,7 +76,19 @@
     <p class="score" id="over-score">0</p><p id="over-new"></p>
     <dl id="over-stats"></dl>
     <button class="big" id="btn-again">再打一次</button>
+    <p id="over-cam" hidden>雙手高舉也可以再打一次</p>
     <button class="link" id="btn-home">回主選單</button></div>
+</section>
+
+<section id="cam" class="screen dim" hidden>
+  <div class="card wide"><h2>站到鏡頭前</h2>
+    <div class="cam-body">
+      <div class="cam-view"><canvas width="480" height="360"></canvas><div class="meter"><i></i></div></div>
+      <div class="table" id="cam-table"></div>
+    </div>
+    <p id="cam-say" role="status"></p>
+    <p class="note">影像只在這台裝置上辨識，不會錄影，也不會上傳。</p>
+    <div class="row"><button class="big" id="btn-cam-retry" hidden>再試一次</button><button class="link" id="btn-cam-back">不用鏡頭，回主選單</button></div></div>
 </section>
 
 <section id="moves" class="screen dim top" hidden>

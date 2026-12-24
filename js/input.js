@@ -9,7 +9,7 @@ export const ACTIONS = ['punch', 'kick', 'slap', 'grab', 'special', 'super', 'ju
 
 export class Input {
   constructor() {
-    this.held = new Set(); this.buf = []; this.stick = null; this.enabled = false; this.runTap = false; this.lastTap = {}; this.onKey = null;
+    this.held = new Set(); this.buf = []; this.stick = null; this.enabled = false; this.runTap = false; this.lastTap = {}; this.onKey = null; this.assist = false;
     addEventListener('keydown', (e) => {
       const a = MAP[e.code];
       if (this.enabled && a && !e.ctrlKey && !e.metaKey && !e.altKey) {
